@@ -8,3 +8,5 @@ Validation uses `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D 
 for results and remaining review.
 
 Native source checkpoint: 47423cc904230992c145e1c837bd7a06d3dbaaaa. Rust 1.95.0 on Windows passed formatting, Clippy, and all three integration tests. A local MAXIM run read 2,517 entries and reproduced all ten class counts. CHARTER check reported zero findings.
+
+README review: ran all three documented commands and confirmed the duplicate-class failure. CHARTER, formatting, Clippy, and native tests passed. The product plan ranks snapshot provenance before division-level diffs and subject mappings.
