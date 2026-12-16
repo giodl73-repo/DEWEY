@@ -5,3 +5,4 @@
 | DDC-001 Import and audit a catalog | tests/cli.rs, stats invocation and invalid catalog checks |
 | DDC-002 Compare or project a snapshot | tests/cli.rs, comparison and projection assertions |
 | DDC-003 Reject duplicate input and recover | tests/cli.rs, malformed comparator and corrected rerun |
+| DDC-004 Preserve snapshot provenance and explain incompatible units, missing classes, and declared denominator differences | tests/cli.rs, provenance JSON comparison, date validation, and compatible and incompatible projections |

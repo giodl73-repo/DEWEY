@@ -56,11 +56,32 @@ cargo run --locked -- compare fixtures/catalog.tsv fixtures/invalid.tsv
 The invalid fixture repeats a class and exits with an error. Rerun with
 `fixtures/peer.tsv` to recover. All bundled fixtures are synthetic.
 
+## Provenance and JSON
+
+Supply JSON metadata for the catalog and comparator to keep evidence with the
+report. Use `--json` to produce a versioned `dewey.report.v1` document.
+
+```sh
+cargo run --locked -- compare fixtures/catalog.tsv fixtures/peer.tsv --catalog-meta fixtures/catalog.meta.json --other-meta fixtures/peer.meta.json --json
+```
+
+Each metadata file contains `source`, `date` (YYYY-MM-DD), `unit`, and
+`inclusion_rules`. It can include `declared_total` from the source.
+The fixture deliberately declares 9 peer items while its class rows sum to 10.
+The report exposes both, calculates shares from 10, and flags the discrepancy.
+It also flags the different counting units and the classes omitted from the
+peer file. Omitted classes contribute zero to the current calculation.
+
+The metadata options work with Markdown as well as JSON. Use `--other-meta`
+for projected additions in the `project` command. Projection requires matching
+units when supplied, with catalog rows treated as entries if catalog metadata
+is absent. The metadata files are optional. Reports mark missing provenance
+explicitly and keep the original TSV commands usable.
+
 ## What DEWEY should do next
 
-1. **Make comparisons reproducible.** Attach source, date, unit, and inclusion
-   rules to each snapshot. Report incompatible units, missing classes, and
-   denominator inconsistencies before presenting a gap.
+1. **Make comparisons reproducible.** Snapshot metadata and JSON export ship
+   with the CLI. Next, capture additional benchmark snapshots with provenance.
 2. **Show what changed below the main class.** Report divisions and distinguish
    new entries, removed entries, and recataloged entries between snapshots.
    That gives MAXIM a way to tell whether a new wave filled a content gap or

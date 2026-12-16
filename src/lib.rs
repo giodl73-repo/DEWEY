@@ -2,6 +2,8 @@ use std::{collections::HashSet, io::Read};
 
 use serde::Deserialize;
 
+pub mod snapshot;
+
 const CLASS_LABELS: [&str; 10] = [
     "Computing and information",
     "Philosophy and psychology",
@@ -114,6 +116,10 @@ pub fn read_catalog(input: impl Read) -> Result<Catalog> {
 }
 
 pub fn read_counts(input: impl Read) -> Result<Distribution> {
+    read_count_snapshot(input).map(|(distribution, _)| distribution)
+}
+
+pub fn read_count_snapshot(input: impl Read) -> Result<(Distribution, [bool; 10])> {
     let mut reader = csv::ReaderBuilder::new()
         .delimiter(b'\t')
         .from_reader(input);
@@ -130,7 +136,7 @@ pub fn read_counts(input: impl Read) -> Result<Distribution> {
     if result.total == 0 {
         return Err("count snapshot has no items".into());
     }
-    Ok(result)
+    Ok((result, seen))
 }
 
 pub fn report(

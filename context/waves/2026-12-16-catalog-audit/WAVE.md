@@ -7,5 +7,5 @@ Capture failure and recovery through the public CLI.
 | Pulse | Outcome |
 | --- | --- |
 | [01](pulses/pulse-01.md) | Native MVP, portfolio intake, and repository checks |
-| 02 | Snapshot provenance and division-level reports |
-| 03 | Reviewed subject mappings and a portable browser task |
+| [02](pulses/pulse-02.md) | Snapshot provenance and JSON reports |
+| 03 | Division reports and snapshot diffs |
