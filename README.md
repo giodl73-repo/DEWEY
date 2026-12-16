@@ -6,6 +6,21 @@ DEWEY is a Rust CLI for auditing Dewey-classified collections. It reads local
 TSV files and produces Markdown reports you can put in a coverage review,
 collection plan, or pull request. MAXIM is the first collection tested with it.
 
+The first public milestone is a native CLI for catalog audits, peer
+comparisons, coverage projections, and snapshot diffs. Reports are available
+as Markdown and versioned JSON. The examples use synthetic data, and the
+repository includes the code and fixtures needed to reproduce them.
+
+Install from the GitHub repository using the Rust toolchain specified in
+[rust-toolchain.toml](rust-toolchain.toml):
+
+```sh
+cargo install --locked --git https://github.com/giodl73-repo/DEWEY.git
+```
+
+The examples below use a checkout. After installation, you can replace
+`cargo run --locked --` with `dewey` and supply your own input paths.
+
 ## First task
 
 With Rust and Cargo installed, clone the repository and run these commands
