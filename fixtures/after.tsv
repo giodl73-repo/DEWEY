@@ -1,0 +1,5 @@
+dewey_division	dewey_class	entry_path	assignment_basis	entry_id
+020	000	information.md	entry-assessed	synthetic:computing
+290	200	religion.md	entry-assessed	synthetic:religion
+890	800	literature.md	module-default	synthetic:literature
+700	700	art.md	entry-assessed	synthetic:art

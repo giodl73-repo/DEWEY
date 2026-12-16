@@ -1,7 +1,8 @@
 use std::{collections::HashSet, io::Read};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
+pub mod coverage;
 pub mod snapshot;
 
 const CLASS_LABELS: [&str; 10] = [
@@ -56,12 +57,20 @@ pub struct Catalog {
     pub assessed: u64,
 }
 
-#[derive(Deserialize)]
-struct Entry {
-    dewey_division: String,
-    dewey_class: String,
-    entry_path: String,
-    assignment_basis: String,
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct Entry {
+    pub dewey_division: String,
+    pub dewey_class: String,
+    pub entry_path: String,
+    pub assignment_basis: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entry_id: Option<String>,
+}
+
+#[derive(Debug, Default)]
+pub struct CatalogSnapshot {
+    pub catalog: Catalog,
+    pub entries: Vec<Entry>,
 }
 
 #[derive(Deserialize)]
@@ -79,13 +88,34 @@ fn class_index(value: &str) -> Result<usize> {
 }
 
 pub fn read_catalog(input: impl Read) -> Result<Catalog> {
+    let snapshot = read_entries(input)?;
+    if snapshot.entries.is_empty() {
+        return Err("catalog has no entries".into());
+    }
+    Ok(snapshot.catalog)
+}
+
+/// Read a catalog, including a header-only snapshot for diffing an empty collection.
+pub fn read_entries(input: impl Read) -> Result<CatalogSnapshot> {
     let mut reader = csv::ReaderBuilder::new()
         .delimiter(b'\t')
         .from_reader(input);
+    let headers = reader.headers()?;
+    for field in [
+        "dewey_division",
+        "dewey_class",
+        "entry_path",
+        "assignment_basis",
+    ] {
+        if headers.iter().filter(|column| *column == field).count() != 1 {
+            return Err(format!("catalog must contain exactly one {field} column").into());
+        }
+    }
     let mut paths = HashSet::new();
-    let mut catalog = Catalog::default();
+    let mut ids = HashSet::new();
+    let mut snapshot = CatalogSnapshot::default();
     for record in reader.deserialize::<Entry>() {
-        let entry = record?;
+        let mut entry = record?;
         let class = class_index(&entry.dewey_class)?;
         let division = entry.dewey_division.as_bytes();
         if !matches!(division, [b'0'..=b'9', b'0'..=b'9', b'0'])
@@ -96,9 +126,18 @@ pub fn read_catalog(input: impl Read) -> Result<Catalog> {
         if entry.entry_path.trim().is_empty() || !paths.insert(entry.entry_path.clone()) {
             return Err(format!("empty or duplicate entry path {:?}", entry.entry_path).into());
         }
+        if let Some(id) = entry.entry_id.take() {
+            let id = id.trim();
+            if !id.is_empty() {
+                if !ids.insert(id.to_owned()) {
+                    return Err(format!("duplicate entry ID {id:?}").into());
+                }
+                entry.entry_id = Some(id.to_owned());
+            }
+        }
         match entry.assignment_basis.as_str() {
-            "module-default" => catalog.inherited += 1,
-            "entry-assessed" => catalog.assessed += 1,
+            "module-default" => snapshot.catalog.inherited += 1,
+            "entry-assessed" => snapshot.catalog.assessed += 1,
             other => {
                 return Err(format!(
                     "unrecognized assignment basis {other:?} for {}",
@@ -107,12 +146,10 @@ pub fn read_catalog(input: impl Read) -> Result<Catalog> {
                 .into());
             }
         }
-        catalog.distribution.add(class, 1)?;
+        snapshot.catalog.distribution.add(class, 1)?;
+        snapshot.entries.push(entry);
     }
-    if catalog.distribution.total == 0 {
-        return Err("catalog has no entries".into());
-    }
-    Ok(catalog)
+    Ok(snapshot)
 }
 
 pub fn read_counts(input: impl Read) -> Result<Distribution> {

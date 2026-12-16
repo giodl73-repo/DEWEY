@@ -7,14 +7,19 @@ use std::{
 };
 
 use dewey::{
-    Result, read_catalog, read_count_snapshot, report,
+    Result,
+    coverage::{Diff, DivisionReport, ReviewQueue},
+    read_catalog, read_count_snapshot, read_entries, report,
     snapshot::{CountInput, Report, read_metadata},
 };
 
 const HELP: &str = "Usage:
   dewey stats <catalog.tsv> [--catalog-meta <snapshot.json>] [--json]
   dewey compare <catalog.tsv> <peer-counts.tsv> [--catalog-meta <snapshot.json>] [--other-meta <snapshot.json>] [--json]
-  dewey project <catalog.tsv> <additions.tsv> [--catalog-meta <snapshot.json>] [--other-meta <snapshot.json>] [--json]";
+  dewey project <catalog.tsv> <additions.tsv> [--catalog-meta <snapshot.json>] [--other-meta <snapshot.json>] [--json]
+  dewey divisions <catalog.tsv> [--json]
+  dewey review <catalog.tsv> [--json]
+  dewey diff <before.tsv> <after.tsv> [--by-id] [--json]";
 
 #[derive(Default)]
 struct Options {
@@ -58,6 +63,24 @@ fn run() -> Result<()> {
         [command, catalog, counts, rest @ ..] if command == "compare" || command == "project" => {
             analyze(catalog, Some(counts), command == "project", options(rest)?)?
         }
+        [command, catalog, rest @ ..] if command == "divisions" || command == "review" => {
+            let (json, _) = coverage_options(rest, false)?;
+            let snapshot = read_entries(File::open(catalog)?)?;
+            if command == "divisions" {
+                let report = DivisionReport::new(&snapshot);
+                write_report(json, &report, || report.markdown())?
+            } else {
+                let queue = ReviewQueue::new(&snapshot);
+                write_report(json, &queue, || queue.markdown())?
+            }
+        }
+        [command, before, after, rest @ ..] if command == "diff" => {
+            let (json, by_id) = coverage_options(rest, true)?;
+            let before = read_entries(File::open(before)?)?;
+            let after = read_entries(File::open(after)?)?;
+            let diff = Diff::new(&before, &after, by_id)?;
+            write_report(json, &diff, || diff.markdown())?
+        }
         _ => return Err(HELP.into()),
     };
     match io::stdout().lock().write_all(output.as_bytes()) {
@@ -66,6 +89,30 @@ fn run() -> Result<()> {
         Err(error) => return Err(error.into()),
     }
     Ok(())
+}
+
+fn coverage_options(args: &[OsString], diff: bool) -> Result<(bool, bool)> {
+    let (mut json, mut by_id) = (false, false);
+    for flag in args {
+        match flag.to_str() {
+            Some("--json") if !json => json = true,
+            Some("--by-id") if diff && !by_id => by_id = true,
+            _ => return Err(format!("unknown or repeated option {flag:?}\n{HELP}").into()),
+        }
+    }
+    Ok((json, by_id))
+}
+
+fn write_report(
+    json: bool,
+    report: &impl serde::Serialize,
+    markdown: impl FnOnce() -> String,
+) -> Result<String> {
+    if json {
+        Ok(format!("{}\n", serde_json::to_string_pretty(report)?))
+    } else {
+        Ok(markdown())
+    }
 }
 
 fn analyze(

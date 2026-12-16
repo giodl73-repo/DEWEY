@@ -78,14 +78,41 @@ units when supplied, with catalog rows treated as entries if catalog metadata
 is absent. The metadata files are optional. Reports mark missing provenance
 explicitly and keep the original TSV commands usable.
 
+## Division reports and catalog changes
+
+```sh
+cargo run --locked -- divisions fixtures/after.tsv
+cargo run --locked -- review fixtures/after.tsv
+cargo run --locked -- diff fixtures/before.tsv fixtures/after.tsv --by-id
+```
+
+`divisions` reports each occupied division's count and share of the whole
+catalog, split into reviewed and inherited assignments. `review` lists
+inherited assignments in division and path order.
+
+`diff` lists additions, removals, and changes to division or assignment basis,
+with before and after division totals. It matches by `entry_path` by default,
+which works with the current MAXIM export. With `--by-id`, both catalogs must
+supply a unique, nonempty `entry_id` for each row. In that mode a path change
+stays attached to the same entry. Use IDs for both snapshots before assessing
+moves. Path mode counts a moved path as a removal and an addition. Titles and
+article text are outside this catalog diff.
+
+In the bundled ID-based example, one entry moves from `000` to `020` and
+gets a new path. A second gets an individually reviewed assignment, one is
+added, and one is removed. Both snapshots contain four entries.
+
+All three commands accept `--json` for versioned output. A header-only
+catalog is valid for these commands and supports comparisons against an
+empty baseline.
+
 ## What DEWEY should do next
 
 1. **Make comparisons reproducible.** Snapshot metadata and JSON export ship
    with the CLI. Next, capture additional benchmark snapshots with provenance.
-2. **Show what changed below the main class.** Report divisions and distinguish
-   new entries, removed entries, and recataloged entries between snapshots.
-   That gives MAXIM a way to tell whether a new wave filled a content gap or
-   corrected an inherited assignment.
+2. **Review and compare coverage.** Division counts, inherited assignments,
+   and catalog diffs are available. Export stable entry IDs from MAXIM to
+   track path moves across future snapshots.
 3. **Track modern subject mappings.** Give local subjects stable IDs, aliases,
    and explicit mappings with evidence and review status. An entry on signed
    languages, for example, could have one primary Dewey assignment and still

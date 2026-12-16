@@ -136,3 +136,96 @@ fn metadata_requires_valid_date_and_nonempty_unit() {
     assert!(validate("2026-04-31", "entries").is_err());
     assert!(validate("2026-12-16", " ").is_err());
 }
+
+#[test]
+fn divisions_and_review_queue_reconcile_to_catalog() {
+    let divisions = run(&["divisions", "fixtures/after.tsv", "--json"]);
+    assert!(divisions.status.success());
+    let divisions: serde_json::Value = serde_json::from_slice(&divisions.stdout).unwrap();
+    assert_eq!(divisions["schema"], "dewey.divisions.v1");
+    assert_eq!(divisions["total_entries"], 4);
+    assert_eq!(divisions["divisions"][0]["division"], "020");
+    assert_eq!(divisions["divisions"][0]["entry_assessed"], 1);
+    assert_eq!(divisions["divisions"][0]["share_percent"], 25.0);
+
+    let queue = run(&["review", "fixtures/after.tsv", "--json"]);
+    assert!(queue.status.success());
+    let queue: serde_json::Value = serde_json::from_slice(&queue.stdout).unwrap();
+    assert_eq!(queue["entries"].as_array().unwrap().len(), 1);
+    assert_eq!(queue["entries"][0]["entry_path"], "literature.md");
+}
+
+#[test]
+fn diff_tracks_the_same_entry_across_moves_and_division_changes() {
+    let result = run(&[
+        "diff",
+        "fixtures/before.tsv",
+        "fixtures/after.tsv",
+        "--by-id",
+        "--json",
+    ]);
+    assert!(result.status.success(), "{:?}", result.stderr);
+    let diff: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(diff["schema"], "dewey.diff.v1");
+    assert_eq!(diff["identity"], "entry_id");
+    assert_eq!(diff["added"][0]["entry_path"], "literature.md");
+    assert_eq!(diff["removed"][0]["entry_path"], "geography.md");
+    assert_eq!(diff["changed"][0]["path_changed"], true);
+    assert_eq!(diff["changed"][0]["division_changed"], true);
+    assert_eq!(diff["changed"][1]["assignment_basis_changed"], true);
+    assert_eq!(diff["changed"][1]["division_changed"], false);
+    assert_eq!(diff["unchanged"], 1);
+    let rows = diff["divisions"].as_array().unwrap();
+    assert_eq!(rows[0]["division"], "000");
+    assert_eq!(rows[0]["delta"], -1);
+    assert_eq!(rows[1]["division"], "020");
+    assert_eq!(rows[1]["delta"], 1);
+    assert_eq!(
+        rows.iter()
+            .map(|r| r["delta"].as_i64().unwrap())
+            .sum::<i64>(),
+        0
+    );
+}
+
+#[test]
+fn diff_documents_path_fallback_and_requires_complete_ids_for_id_mode() {
+    let paths = run(&[
+        "diff",
+        "fixtures/before.tsv",
+        "fixtures/after.tsv",
+        "--json",
+    ]);
+    assert!(paths.status.success());
+    let paths: serde_json::Value = serde_json::from_slice(&paths.stdout).unwrap();
+    assert_eq!(paths["identity"], "entry_path");
+    assert_eq!(paths["added"].as_array().unwrap().len(), 2);
+    assert_eq!(paths["removed"].as_array().unwrap().len(), 2);
+    let missing = run(&[
+        "diff",
+        "fixtures/catalog.tsv",
+        "fixtures/after.tsv",
+        "--by-id",
+    ]);
+    assert!(!missing.status.success());
+    assert!(
+        String::from_utf8(missing.stderr)
+            .unwrap()
+            .contains("requires IDs on every row")
+    );
+}
+
+#[test]
+fn empty_snapshots_and_duplicate_ids_are_handled() {
+    let header = "dewey_division\tdewey_class\tentry_path\tassignment_basis\tentry_id\n";
+    let rows = format!(
+        "{header}290\t200\ta.md\tentry-assessed\tsame\n290\t200\tb.md\tentry-assessed\tsame\n"
+    );
+    assert!(dewey::read_entries(rows.as_bytes()).is_err());
+    let empty = dewey::read_entries(header.as_bytes()).unwrap();
+    let populated =
+        dewey::read_entries(include_bytes!("../fixtures/after.tsv").as_slice()).unwrap();
+    let diff = dewey::coverage::Diff::new(&empty, &populated, true).unwrap();
+    assert_eq!(diff.added.len(), 4);
+    assert!(dewey::read_entries("unrelated\n".as_bytes()).is_err());
+}
