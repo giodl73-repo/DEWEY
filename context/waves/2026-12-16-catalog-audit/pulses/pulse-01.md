@@ -6,3 +6,5 @@ synthetic and run without a service account.
 Validation uses `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`,
 `cargo test --locked`, and `charter-repo check .`. See the [acceptance record](../../../../ACCEPTANCE.md)
 for results and remaining review.
+
+Native source checkpoint: 47423cc904230992c145e1c837bd7a06d3dbaaaa. Rust 1.95.0 on Windows passed formatting, Clippy, and all three integration tests. A local MAXIM run read 2,517 entries and reproduced all ten class counts. CHARTER check reported zero findings.
