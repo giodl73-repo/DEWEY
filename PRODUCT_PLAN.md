@@ -18,3 +18,14 @@ counts represent different units without losing that context.
 MAXIM owns its encyclopedia text and catalog decisions. DEWEY owns analysis,
 local mappings, and report formats. Bundled examples use synthetic data.
 Imported collections carry their own source terms.
+
+## Deferred options
+
+Keep Dewey as the baseline for MAXIM collection audits. A focused LCC
+comparison on a real commissioning question is an option if a future
+review would benefit from a second classification lens. UDC, Colon
+Classification, and shared subject metadata remain future options.
+
+The [MAXIM subject pilot](context/waves/maxim-subject-pilot/subjects.json)
+is a two-guide example from the 10,000-guide checkout. Its findings are
+scoped to that sample. The pilot is closed.

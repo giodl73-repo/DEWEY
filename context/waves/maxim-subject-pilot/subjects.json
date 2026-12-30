@@ -1,0 +1,38 @@
+{
+  "schema": "dewey.subject-pilot.v1",
+  "source_revision": "3bb72e644a82645b0dcacac583ed77e1b17acacc",
+  "concepts": {
+    "water-engineering": "Water engineering",
+    "stormwater-management": "Stormwater management",
+    "flood-hazard": "Flood hazard",
+    "drought": "Drought",
+    "flood-frequency-analysis": "Flood frequency analysis",
+    "civil-engineering": "Civil engineering",
+    "urban-runoff": "Urban runoff"
+  },
+  "articles": [
+    {
+      "id": "maxim:hydrology:water-engineering",
+      "path": "hydrology/06-WATER-ENGINEERING.md",
+      "review_state": "reviewed",
+      "subjects": [
+        {"concept": "water-engineering", "emphasis": "principal", "treatment": "article_focus", "evidence": "# Water Engineering"},
+        {"concept": "stormwater-management", "emphasis": "supporting", "treatment": "substantive_section", "evidence": "## Stormwater Management", "facets": {"perspective": ["civil-engineering"]}, "relationships": [{"type": "affects", "target": "urban-runoff"}]}
+      ]
+    },
+    {
+      "id": "maxim:hydrology:floods-droughts",
+      "path": "hydrology/08-FLOODS-DROUGHTS.md",
+      "review_state": "reviewed",
+      "subjects": [
+        {"concept": "flood-hazard", "emphasis": "principal", "treatment": "substantive_section", "evidence": "## Flood Types and Processes"},
+        {"concept": "drought", "emphasis": "principal", "treatment": "substantive_section", "evidence": "## Drought Concepts and Types"},
+        {"concept": "flood-frequency-analysis", "emphasis": "supporting", "treatment": "substantive_section", "evidence": "## Flood Frequency Analysis"}
+      ]
+    }
+  ],
+  "targets": [
+    {"id": "stormwater-explanation", "concept": "stormwater-management", "minimum_treatment": "substantive_section", "minimum_articles": 1},
+    {"id": "dedicated-stormwater-guide", "concept": "stormwater-management", "minimum_treatment": "article_focus", "minimum_articles": 1}
+  ]
+}
